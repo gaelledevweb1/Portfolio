@@ -1,0 +1,18 @@
+
+
+{
+  "taskInputValue": "acheter des pommes",
+  "expected": "acheter des pommes",
+  "expectedToutes": "Toutes",
+  "expectedActives": "Actives",
+  "expectedcompleted": "Complétées",
+  "expectedChampTaskInputFinDetache" :"",
+  "expectedBtnSupprimer":  "Supprimer",
+  "expectedBtnEffacerLesComplétées": "Effacer les complétées",
+
+  "taskInputValueAlerteTropDecaractere" :"acheter des pommes au marché, avant  d'aller en consultation."
+
+
+}
+
+

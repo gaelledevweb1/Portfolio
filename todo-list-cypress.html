@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List - Portfolio QA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="asset/style.css">
+   
+</head>
+<body>
+    <div class="container" data-testid="container">
+        <div class="header" data-testid="header">
+            <h1 data-testid="page-title"><i class="fas fa-clipboard-list"></i> Ma Todo List</h1>
+            <p class="subtitle">Projet de test Cypress - Portfolio QA</p>
+        </div>
+        
+        <form id="task-form" data-testid="task-form">
+            <div class="input-container">
+                <input 
+                    type="text" 
+                    id="task-input" 
+                    data-testid="task-input"
+                    placeholder="Ajouter une nouvelle tâche..."
+                    aria-label="Champ de saisie de tâche"
+                >
+                <button 
+                    type="submit" 
+                    id="add-button"
+                    data-testid="add-button"
+                    aria-label="Ajouter une tâche"
+                >
+                    <i class="fas fa-plus"></i> Ajouter
+                </button>
+            </div>
+        </form>
+
+        <div class="empty-state" data-testid="empty-state">
+            <i class="fas fa-inbox fa-3x"></i>
+            <p>Aucune tâche pour le moment.<br>Ajoutez-en une pour commencer !</p>
+        </div>
+
+        <div class="task-list-container" data-testid="task-list-container">
+            <div class="filter-buttons">
+                <button 
+                    class="filter-btn active" 
+                    data-testid="filter-all"
+                    data-filter="all"
+                >
+                     Toutes
+                </button>
+                <button 
+                    class="filter-btn" 
+                    data-testid="filter-active"
+                    data-filter="active"
+                >
+                     Actives
+                </button>
+                <button 
+                    class="filter-btn" 
+                    data-testid="filter-completed"
+                    data-filter="completed"
+                >
+                     Complétées
+                </button>
+            </div>
+
+            <div id="task-list" data-testid="task-list"></div>
+
+            <div class="footer" data-testid="footer">
+                <div class="task-counter">
+                    <i class="fas fa-tasks"></i>
+                    <span data-testid="task-counter-text">
+                        <span id="counter" data-testid="task-counter">0</span> 
+                        tâche(s) restante(s)
+                    </span>
+                </div>
+                <button 
+                    id="clear-completed-btn"
+                    data-testid="clear-completed-button"
+                    aria-label="Effacer les tâches complétées"
+                >
+                    <i class="fas fa-broom"></i> Effacer les complétées
+                </button>
+            </div>
+        </div>
+    </div>
+
+   
+       <script src="app.js"></script> 
+</body>
+</html>
