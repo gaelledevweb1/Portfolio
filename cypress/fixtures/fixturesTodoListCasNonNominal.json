@@ -1,0 +1,7 @@
+
+{
+"taskInputValue": ["      hello   word    ","acheter des pommes au marché, avant  d'aller en consultation.", "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">"],
+"expected": ["hello   word",  "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">" ]
+
+}
+

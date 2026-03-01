@@ -1,4 +1,7 @@
-import todoList from "../pageObject/todoList";
+import todoList, {
+  type FixturesTodoList,
+  type FixturesTodoListCasNonNominal,
+} from "../pageObject/todoList";
 
 describe("template spec", () => {
   beforeEach(() => {
@@ -36,14 +39,6 @@ describe("template spec", () => {
   it("verifie que le champ de saisie est vide et que lorsque je clique sur le bouton ajouter, je vois l'alerte ", () => {
     const stub = cy.stub(); // espion pour intercepter l'alerte
     cy.on("window:alert", stub);
-
-    // cy.get('[data-testid="add-button"]')
-    //   .click()
-    //   .then(() => {
-    //     expect(stub.getCall(0)).to.be.calledWith(
-    //       "⚠️ Veuillez entrer une tâche !",
-    //     );
-    //   });
 
     cy.get('[data-testid="add-button"]').as("btnajouter");
     cy.get("@btnajouter").first().click();
@@ -103,643 +98,637 @@ describe("template spec", () => {
     );
   });
 
-  it("todoListTest: verifie que je peux ajouter une tache", () => {
-    cy.fixture("fixturesTodoList").then((data) => {
+  it("todoListTest: verifie que je peux ajouter une tache avec un tableau en fixtures", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
       const ln = new todoList();
 
-      ln.setTaskInput(data.taskInputValue);
+      ln.setTaskInput(data.taskInputValue[1]);
       ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
+      ln.verifyTacheTaskList(0, data.expected[1]);
     });
   });
 
   // scenario 2.a bis:
-  
-    it("je verifie que tous les éléments sont presents lors de l' ajout de la tache", () => {
-    
-      cy.fixture("fixturesTodoList").then((data) => {
+
+  it("je verifie que tous les éléments sont presents lors de l' ajout de la tache", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
       const ln = new todoList();
 
-      ln.setTaskInput(data.taskInputValue);
+      ln.setTaskInput(data.taskInputValue[0]);
       ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
+      ln.verifyTacheTaskList(0, data.expected[0]);
       ln.verifyPresencefilterAll(data.expectedToutes);
       ln.verifyPresenceFilterActive(data.expectedActives);
       ln.verifyPresenceFiltercompleted(data.expectedcompleted);
       cy.get('[data-testid="footer"]').should("be.visible");
       ln.verifyBtnEffacerLesComplétées(data.expectedBtnEffacerLesComplétées);
-      cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-    cy.get('[data-testid="task-item"]').should("have.length", 1);
-    ln.verifyTastCheckboxNotBeChecked();
-    ln.verifyTacheTaskList(data.expected);
-    ln.verifybtnSupprimer(data.expectedBtnSupprimer);
-    cy.get('[data-testid="task-counter-text"]')
-      .first()
-      .should("contain", "tâche(s) restante(s)");
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
+
+      cy.get('[data-testid="task-item"]').should("have.length", 1);
+      ln.verifyTastCheckboxNotBeChecked();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifybtnSupprimer(data.expectedBtnSupprimer);
+      cy.get('[data-testid="task-counter-text"]')
+        .first()
+        .should("contain", "tâche(s) restante(s)");
+      ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
+    });
+  });
+
+  // scenario 3 factoriser :
+  it("je verifie que je peux ajouter plusieurs taches", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.setTaskInput(data.taskInputValue[1]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(1, data.expected[1]);
+
+      cy.get('[data-testid="task-item"]').should("have.length", 2);
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[1]);
+      ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
+    });
+  });
+
+  // scenario 4 factoriser :
+  it("verifie que je peux supprimer une tache quand mon compteur est à 1", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
+
+      ln.verifybtnSupprimer(data.expectedBtnSupprimer);
+
       ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
 
+      cy.get('[data-testid="delete-button"]').click();
+      cy.get('[data-testid="task-counter"]').should("not.be.visible");
 
+      cy.get('[data-testid ="task-list"]').should("be.empty");
+      cy.get('[data-testid ="empty-state"]')
+        .should("contain", "Aucune tâche pour le moment")
+        .and("contain", "Ajoutez-en une pour commencer !");
+      cy.get('[data-testid ="empty-state"]').should("be.visible");
     });
-    
-  
   });
 
-  
-
-  // scenario 3 factoriser : 
-  it("je verifie que je peux ajouter plusieurs taches", () => {
-    cy.fixture("fixturesTodoList").then((data) => {
-      const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
-      ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-      cy.get('[data-testid="task-input"]').type("acheter du lait");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-list"]').should("contain", "acheter du lait");
-    cy.get('[data-testid="task-item"]').should("have.length", 2);
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "2");
-       ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
-
-    })
-
-  });
-
-
-
-  // scenario 4 factoriser : 
-it("verifie que je peux supprimer une tache quand mon compteur est à 1", () => {
-
-     cy.fixture("fixturesTodoList").then((data) => {
-      const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
-      ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-     cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-      ln.verifybtnSupprimer(data.expectedBtnSupprimer);
-    
-       ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
-    
-    cy.get('[data-testid="delete-button"]').click();
-    cy.get('[data-testid="task-counter"]').should("not.be.visible");
-
-    cy.get('[data-testid ="task-list"]').should("be.empty");
-    cy.get('[data-testid ="empty-state"]')
-      .should("contain", "Aucune tâche pour le moment")
-      .and("contain", "Ajoutez-en une pour commencer !");
-    cy.get('[data-testid ="empty-state"]').should("be.visible");
-     });
-
-    
-  });
-
-
-  // scenario 5 factoriser : 
+  // scenario 5 factoriser :
 
   it("verifie que je ne peux pas supprimer  la tache quand la checkbox n'est pas cochée, lorsque j'appuie sur le boutton effacer les completées, l'alerte apparait bien avec \"ℹ️ Aucune tâche complétée à effacer !\"", () => {
-    cy.fixture("fixturesTodoList").then((data) => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
       const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
+      ln.setTaskInput(data.taskInputValue[0]);
       ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-    
-    ln.verifybtnSupprimer(data.expectedBtnSupprimer);
-    ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
-    ln.verifyBtnEffacerLesComplétées(data.expectedBtnEffacerLesComplétées);
-     const stub = cy.stub(); // espion pour intercepter l'alerte
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
 
-    cy.on("window:alert", stub);
-    cy.get('[data-testid="clear-completed-button"]').as("btnClearCompleted");
-    cy.get("@btnClearCompleted").first().click();
-    cy.get("@btnClearCompleted").then(() => {
-      expect(stub.getCall(0)).to.be.calledWith(
-        "ℹ️ Aucune tâche complétée à effacer !",
+      ln.verifybtnSupprimer(data.expectedBtnSupprimer);
+      ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
+      ln.verifyBtnEffacerLesComplétées(data.expectedBtnEffacerLesComplétées);
+      const stub = cy.stub(); // espion pour intercepter l'alerte
+
+      cy.on("window:alert", stub);
+      cy.get('[data-testid="clear-completed-button"]').as("btnClearCompleted");
+      cy.get("@btnClearCompleted").first().click();
+      cy.get("@btnClearCompleted").then(() => {
+        expect(stub.getCall(0)).to.be.calledWith(
+          "ℹ️ Aucune tâche complétée à effacer !",
+        );
+      });
+    });
+  });
+
+  // scenario 6 factoriser :
+
+  it(" je verifie lorsque la tache est présente, que je peux cocher la cache checkbox, comportement attendu texte doit etre barre et grisé, doit etre visible dans le bouton complete et  le bouton toutes et non visible dans active, doit decrementer  le compteur ", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifyPresencefilterAll(data.expectedToutes);
+      ln.verifyPresenceFilterActive(data.expectedActives);
+      ln.verifyPresenceFiltercompleted(data.expectedcompleted);
+
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
+
+      cy.get('[data-testid="task-item"]').should("have.length", 1);
+      ln.verifyTastCheckboxNotBeChecked();
+
+      cy.get('[data-testid="task-label"]')
+        .should("be.visible")
+        .and("contain", "acheter des pommes");
+      cy.get('[data-testid="task-checkbox"]').check();
+      cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
+      cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes")
+        .and("have.css", "text-decoration-line", "line-through");
+
+      cy.get('[data-testid="task-label"]').should(
+        "have.css",
+        "color",
+        "rgb(153, 153, 153)",
+      );
+
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes")
+        .and("have.css", "text-decoration-line", "line-through")
+
+        .and("be.visible");
+      cy.get('[data-testid="task-label"]').should(
+        "have.css",
+        "color",
+        "rgb(153, 153, 153)",
+      );
+      cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes")
+        .and("have.css", "text-decoration-line", "line-through")
+
+        .and("be.visible");
+      cy.get('[data-testid="task-label"]').should(
+        "have.css",
+        "color",
+        "rgb(153, 153, 153)",
+      );
+      cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-label"]').should("not.be.visible");
+      cy.get('[data-testid="task-counter"]').should("contain", "0");
+    });
+  });
+
+  // scenario 7 factoriser :
+
+  it("verifie que la tache est affecter au bon filtre si la checkbox n'est pas cochée", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifyTastCheckboxNotBeChecked();
+
+      cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-list"]').should(
+        "contain",
+        "acheter des pommes",
+      );
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-label"]').should("not.be.visible");
+
+      cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-list"]').should(
+        "contain",
+        "acheter des pommes",
       );
     });
   });
 
-  });
-
-  
-
-  // scenario 6 factoriser : 
-
-it(" je verifie lorsque la tache est présente, que je peux cocher la cache checkbox, comportement attendu texte doit etre barre et grisé, doit etre visible dans le bouton complete et  le bouton toutes et non visible dans active, doit decrementer  le compteur ", () => {
-    cy.fixture("fixturesTodoList").then((data) => {
-      const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
-      ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-      ln.verifyPresencefilterAll(data.expectedToutes);
-      ln.verifyPresenceFilterActive(data.expectedActives);
-      ln.verifyPresenceFiltercompleted(data.expectedcompleted);
-  
-  
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-    cy.get('[data-testid="task-item"]').should("have.length", 1);
-    ln.verifyTastCheckboxNotBeChecked()
-   
-    cy.get('[data-testid="task-label"]')
-      .should("be.visible")
-      .and("contain", "acheter des pommes");
-    cy.get('[data-testid="task-checkbox"]').check();
-    cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
-    cy.get('[data-testid="task-label"]')
-      .should("contain", "acheter des pommes")
-      .and("have.css", "text-decoration-line", "line-through");
-
-    cy.get('[data-testid="task-label"]').should(
-      "have.css",
-      "color",
-      "rgb(153, 153, 153)",
-    );
-
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-label"]')
-      .should("contain", "acheter des pommes")
-      .and("have.css", "text-decoration-line", "line-through")
-
-      .and("be.visible");
-    cy.get('[data-testid="task-label"]').should(
-      "have.css",
-      "color",
-      "rgb(153, 153, 153)",
-    );
-    cy.get('[data-testid="filter-all"]').click();
-    cy.get('[data-testid="task-label"]')
-      .should("contain", "acheter des pommes")
-      .and("have.css", "text-decoration-line", "line-through")
-
-      .and("be.visible");
-    cy.get('[data-testid="task-label"]').should(
-      "have.css",
-      "color",
-      "rgb(153, 153, 153)",
-    );
-    cy.get('[data-testid="filter-active"]').click();
-    cy.get('[data-testid="task-label"]').should("not.be.visible");
-    cy.get('[data-testid="task-counter"]').should("contain", "0");
-
-    
-  });
-  });
-
-
-  // scenario 7 factoriser : 
-
-   it("verifie que la tache est affecter au bon filtre si la checkbox n'est pas cochée", () => {
-    cy.fixture("fixturesTodoList").then((data) => {
-      const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
-      ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-      ln. verifyTastCheckboxNotBeChecked();
-    
-
-    cy.get('[data-testid="filter-active"]').click();
-    cy.get('[data-testid="task-list"]').should("contain", "acheter des pommes");
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-label"]').should("not.be.visible");
-
-    cy.get('[data-testid="filter-all"]').click();
-    cy.get('[data-testid="task-list"]').should("contain", "acheter des pommes");
-    });
-  });
-
-
   // scenario 8 :
   it("verifie que lorsque j'ai plusieurs taches, certaines cochées et d'autre non, comportement attendu filtres pour les cochees au bon endroit, filtres pour  les non cochees au bon endroits,  bonne decrementaion du compteur correspondant au tache cochee et,  bonne incrementation du compteur correspondant aux cases non cochée", () => {
-    cy.get('[data-testid="task-input"]').type("acheter des pommes");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should(
-      "contain",
-      "acheter des pommes",
-    );
-    cy.get('[data-testid="task-checkbox"]').check();
-    cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
-    cy.get('[data-testid="task-label"]')
-      .should("contain", "acheter des pommes")
-      .and("have.css", "text-decoration-line", "line-through");
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
 
-    cy.get('[data-testid="task-label"]')
-      .eq(0)
-      .should("have.css", "color", "rgb(153, 153, 153)");
-    cy.get('[data-testid="task-input"]').type("acheter du lait");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should("contain", "acheter du lait");
-    cy.contains('[data-testid="task-label"]', "acheter du lait")
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("not.be.checked")
-      .and("exist");
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
 
-    cy.get('[data-testid="task-label"]')
-      .should("be.visible")
-      .and("contain", "acheter du lait");
+      cy.get('[data-testid="task-checkbox"]').check();
+      cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
+      cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes")
+        .and("have.css", "text-decoration-line", "line-through");
 
-    cy.get('[data-testid="task-input"]').type("acheter du pain");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should("contain", "acheter du pain");
-    // cy.contains('[data-testid="task-label"]', "acheter du pain").closest('[data-testid="task-item"]').find('[data-testid="task-checkbox"]').check().should("be.checked");
+      cy.get('[data-testid="task-label"]')
+        .eq(0)
+        .should("have.css", "color", "rgb(153, 153, 153)");
 
-    cy.contains('[data-testid="task-label"]', "acheter du pain").as(
-      "taskLabel",
-    );
+      ln.setTaskInput(data.taskInputValue[1]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(1, data.expected[1]);
 
-     cy.get("@taskLabel")
-       .closest('[data-testid="task-item"]')
-       .find('[data-testid="task-checkbox"]')
-       .check()
+      cy.contains('[data-testid="task-label"]', "acheter du lait")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("not.be.checked")
+        .and("exist");
 
-       cy.get("@taskLabel")
-       .closest('[data-testid="task-item"]')
-       .find('[data-testid="task-checkbox"]')
-       .should("be.checked");
+      cy.get('[data-testid="task-label"]')
+        .should("be.visible")
+        .and("contain", "acheter du lait");
 
+      ln.setTaskInput(data.taskInputValue[2]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(2, data.expected[2]);
 
+      cy.contains('[data-testid="task-label"]', "acheter du pain").as(
+        "taskLabel",
+      );
 
-    cy.get('[data-testid="task-label"]')
-      .should("contain", "acheter du pain")
-      .and("have.css", "text-decoration-line", "line-through");
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .check();
 
-    cy.get('[data-testid="task-label"]').should(
-      "have.css",
-      "color",
-      "rgb(153, 153, 153)",
-    );
-    cy.get('[data-testid="task-input"]').type("acheter des fraises");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should(
-      "contain",
-      "acheter des fraises",
-    );
-    cy.contains('[data-testid="task-label"]', "acheter des fraises")
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("not.be.checked")
-      .and("exist");
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("be.checked");
 
-    cy.get('[data-testid="task-label"]')
-      .should("be.visible")
-      .and("contain", "acheter des fraises");
+      cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter du pain")
+        .and("have.css", "text-decoration-line", "line-through");
 
-    cy.get('[data-testid="filter-all"]').click();
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]').should(
+        "have.css",
+        "color",
+        "rgb(153, 153, 153)",
+      );
 
-      .should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-label"]')
+      ln.setTaskInput(data.taskInputValue[3]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(3, data.expected[3]);
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+      cy.contains('[data-testid="task-label"]', "acheter des fraises")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("not.be.checked")
+        .and("exist");
 
-      .should("contain", "acheter du pain");
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]')
+        .should("be.visible")
+        .and("contain", "acheter des fraises");
 
-      .should("contain", "acheter des fraises");
+      cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="filter-active"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des fraises");
-    cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
-    cy.get('[data-testid="task-label"]').eq(2).should("not.be.visible");
+        .should("contain", "acheter du pain");
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des fraises");
 
-      .should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter du pain");
-    cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
-    cy.get('[data-testid="task-label"]').eq(3).should("not.be.visible");
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="task-item"]').should("have.length", 4);
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "2");
-    cy.get('[data-testid="task-input"]').should("have.value", "");
+        .should("contain", "acheter des fraises");
+      cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
+      cy.get('[data-testid="task-label"]').eq(2).should("not.be.visible");
+
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-label"]')
+
+        .should("contain", "acheter des pommes");
+      cy.get('[data-testid="task-label"]')
+
+        .should("contain", "acheter du pain");
+      cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
+      cy.get('[data-testid="task-label"]').eq(3).should("not.be.visible");
+
+      cy.get('[data-testid="task-item"]').should("have.length", 4);
+      cy.get('[data-testid="task-counter"]')
+        .should("be.visible")
+        .and("contain", "2");
+      cy.get('[data-testid="task-input"]').should("have.value", "");
+    });
   });
 
   // scenario 9 :
   it("verifie que je peux supprimer les cases cochees en appuyant sur le bouton effacer les completees, lorsque j'ai plusieurs cases dont certaines sont cochees, comportement aussi attendu que cela supprime la ou les taches des filtres ou elles étaient", () => {
-    cy.get('[data-testid="task-input"]').type("acheter des pommes");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should(
-      "contain",
-      "acheter des pommes",
-    );
-    cy.get('[data-testid="task-checkbox"]').check();
-    cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
 
-    cy.get('[data-testid="task-input"]').type("acheter du lait");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should("contain", "acheter du lait");
-    cy.contains('[data-testid="task-label"]', "acheter du lait")
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("not.be.checked")
-      .and("exist");
+      cy.get('[data-testid="task-checkbox"]').check();
+      cy.get('[data-testid="task-checkbox"]:checked').should("be.checked");
 
-    cy.get('[data-testid="task-label"]')
-      .should("be.visible")
-      .and("contain", "acheter du lait");
+      ln.setTaskInput(data.taskInputValue[1]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(1, data.expected[1]);
 
-    cy.get('[data-testid="task-input"]').type("acheter du pain");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should("contain", "acheter du pain");
-    
+      cy.contains('[data-testid="task-label"]', "acheter du lait")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("not.be.checked")
+        .and("exist");
 
-    cy.contains('[data-testid="task-label"]', "acheter du pain").as('taskLabel')
-    cy.get('@taskLabel')
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-       .check()
+      cy.get('[data-testid="task-label"]')
+        .should("be.visible")
+        .and("contain", "acheter du lait");
 
-       cy.get('@taskLabel')
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("be.checked");
+      ln.setTaskInput(data.taskInputValue[2]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(2, data.expected[2]);
 
-    cy.get('[data-testid="task-label"]').should("contain", "acheter du pain");
-    cy.get('[data-testid="task-input"]').type("acheter des fraises");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-label"]').should(
-      "contain",
-      "acheter des fraises",
-    );
-    cy.contains('[data-testid="task-label"]', "acheter des fraises")
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("not.be.checked")
-      .and("exist");
+      cy.contains('[data-testid="task-label"]', "acheter du pain").as(
+        "taskLabel",
+      );
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .check();
 
-    cy.get('[data-testid="task-label"]')
-      .should("be.visible")
-      .and("contain", "acheter des fraises");
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("be.checked");
 
-    cy.get('[data-testid="filter-all"]').click();
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]').should("contain", "acheter du pain");
 
-      .should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-label"]')
+      ln.setTaskInput(data.taskInputValue[3]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(3, data.expected[3]);
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+      cy.contains('[data-testid="task-label"]', "acheter des fraises")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("not.be.checked")
+        .and("exist");
 
-      .should("contain", "acheter du pain");
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]')
+        .should("be.visible")
+        .and("contain", "acheter des fraises");
 
-      .should("contain", "acheter des fraises");
+      cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="filter-active"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des fraises");
-    cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
-    cy.get('[data-testid="task-label"]').eq(2).should("not.be.visible");
+        .should("contain", "acheter du pain");
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des fraises");
 
-      .should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter du pain");
-    cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
-    cy.get('[data-testid="task-label"]').eq(3).should("not.be.visible");
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="task-item"]').should("have.length", 4);
-    cy.get('[data-testid="clear-completed-button"]').click();
+        .should("contain", "acheter des fraises");
+      cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
+      cy.get('[data-testid="task-label"]').eq(2).should("not.be.visible");
 
-    cy.get('[data-testid="task-item"]').should(
-      "not.contain",
-      "acheter des pommes",
-    );
-    cy.get('[data-testid="task-item"]').should(
-      "not.contain",
-      "acheter du pain",
-    );
-    cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter du pain");
+      cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
+      cy.get('[data-testid="task-label"]').eq(3).should("not.be.visible");
 
-      .should("contain", "acheter des fraises");
-    cy.get('[data-testid="task-item"]').should(
-      "not.contain",
-      "acheter des pommes",
-    );
-    cy.get('[data-testid="task-item"]').should(
-      "not.contain",
-      "acheter du pain",
-    );
-    cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-item"]').should("have.length", 4);
+      cy.get('[data-testid="clear-completed-button"]').click();
 
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-item"]').should(
+        "not.contain",
+        "acheter des pommes",
+      );
+      cy.get('[data-testid="task-item"]').should(
+        "not.contain",
+        "acheter du pain",
+      );
+      cy.get('[data-testid="filter-all"]').click();
 
-      .should("contain", "acheter du lait");
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des fraises");
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-item"]')
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
 
-      .should("not.contain", "acheter du pain");
-    cy.get('[data-testid="task-item"]').should(
-      "not.contain",
-      "acheter des pommes",
-    );
+        .should("contain", "acheter des fraises");
+      cy.get('[data-testid="task-item"]').should(
+        "not.contain",
+        "acheter des pommes",
+      );
+      cy.get('[data-testid="task-item"]').should(
+        "not.contain",
+        "acheter du pain",
+      );
+      cy.get('[data-testid="filter-active"]').click();
+
+      cy.get('[data-testid="task-label"]')
+
+        .should("contain", "acheter du lait");
+      cy.get('[data-testid="task-label"]')
+
+        .should("contain", "acheter des fraises");
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-item"]')
+
+        .should("not.contain", "acheter du pain");
+      cy.get('[data-testid="task-item"]').should(
+        "not.contain",
+        "acheter des pommes",
+      );
+    });
   });
 
+ 
+
   // scenario 10 :
-  //  it('verifie que je peux basculer dans le bon comportement adequat lorsque je coche ou ne coche pas  la checkbox plusieurs fois avec les bonnes actions', () => {
 
+  it('verifier  la répétition successive lorsque la checkbox est cochée ou non cochée et le comportement attendu,  filtres pour les cochees au bon endroit, filtres pour  les non cochees au bon endroits,  bonne decrementation du compteur correspondant aux taches cochees et,  bonne incrementation du compteur correspondant aux cases non cochées', () => {
+     cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
 
-  //  });
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+
+        ln.boucleVerifyRepetitionsuccessivesCheckboxCocheerEtNonCochees();
+       
+     });
+  });
 
   // scenario 11 :
-   it(' verifie que je peux avoir pour deux item le meme texte, comportement adequat si l\'un est coché et l\'autre non', () => {
-      cy.fixture("fixturesTodoList").then((data) => {
+  it(" verifie que je peux avoir pour deux items le meme texte, comportement adequat si l'un est coché et l'autre non", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
       const ln = new todoList();
-        ln.setTaskInput(data.taskInputValue);
+      ln.setTaskInput(data.taskInputValue[0]);
       ln.clickAddButton();
-      ln.verifyTacheTaskList(data.expected);
-      ln.verifyTastCheckboxNotBeChecked()
-    
+      ln.verifyTacheTaskList(0, data.expected[0]);
+      ln.verifyTastCheckboxNotBeChecked();
+
       cy.get('[data-testid="task-input"]').type("acheter des pommes");
-    cy.get('[data-testid="add-button"]').click();
-    cy.get('[data-testid="task-list"]').should("contain", "acheter des pommes");
-     cy.contains('[data-testid="task-label"]', "acheter des pommes").as('taskLabel')
-    cy.get('@taskLabel')
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-       .check()
+      cy.get('[data-testid="add-button"]').click();
+      cy.get('[data-testid="task-list"]').should(
+        "contain",
+        "acheter des pommes",
+      );
+      cy.contains('[data-testid="task-label"]', "acheter des pommes").as(
+        "taskLabel",
+      );
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .check();
 
-       cy.get('@taskLabel')
-      .closest('[data-testid="task-item"]')
-      .find('[data-testid="task-checkbox"]')
-      .should("be.checked");
+      cy.get("@taskLabel")
+        .closest('[data-testid="task-item"]')
+        .find('[data-testid="task-checkbox"]')
+        .should("be.checked");
 
-    cy.get('[data-testid="task-label"]').should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-item"]').should("have.length", 2);
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-       ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
+      cy.get('[data-testid="task-label"]').should(
+        "contain",
+        "acheter des pommes",
+      );
+      cy.get('[data-testid="task-item"]').should("have.length", 2);
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
 
+      ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
 
+      cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-label"]')
 
-cy.get('[data-testid="filter-all"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des pommes");
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
 
-      .should("contain", "acheter des pommes");
-    
+      cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="task-label"]')
 
-    cy.get('[data-testid="filter-active"]').click();
-    cy.get('[data-testid="task-label"]')
+        .should("contain", "acheter des pommes");
 
-      .should("contain", "acheter des pommes");
-    
-    cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
-    
+      cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
 
-    cy.get('[data-testid="filter-completed"]').click();
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="filter-completed"]').click();
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des pommes");
-   
-    cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
-    
+        .should("contain", "acheter des pommes");
 
-    cy.get('[data-testid="task-item"]').should("have.length", 2);
-    cy.get('[data-testid="clear-completed-button"]').click();
+      cy.get('[data-testid="task-label"]').eq(1).should("not.be.visible");
 
-    cy.get('[data-testid="task-item"]').should("have.length", 1);
-    cy.get('[data-testid="task-counter"]')
-      .should("be.visible")
-      .and("contain", "1");
-    
-    cy.get('[data-testid="filter-all"]').click();
+      cy.get('[data-testid="task-item"]').should("have.length", 2);
+      cy.get('[data-testid="clear-completed-button"]').click();
 
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-item"]').should("have.length", 1);
+      ln.verifyCounterVisibleEtContientleScore(data.CountScore[0]);
 
-      .should("contain", "acheter des pommes");
-    
-    
-    
-    cy.get('[data-testid="filter-active"]').click();
+      cy.get('[data-testid="filter-all"]').click();
 
-    cy.get('[data-testid="task-label"]')
+      cy.get('[data-testid="task-label"]')
 
-      .should("contain", "acheter des pommes");
-   
-    cy.get('[data-testid="filter-completed"]').click();
-    
-     cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
+        .should("contain", "acheter des pommes");
 
+      cy.get('[data-testid="filter-active"]').click();
 
-      });
-   });
+      cy.get('[data-testid="task-label"]')
 
-  // ? a faire tester les cas limites : 
+        .should("contain", "acheter des pommes");
 
-  //  scenario 12 : 
-   it('verifie le nombre de caracteres lors de l\'ajout de la tache, actuellement cela est limte par la hauteur de la page', () => {
-    cy.fixture("fixturesTodoList").then((data) => {
-      const ln = new todoList();
-        
-        const stub = cy.stub(); // espion pour intercepter l'alerte
-           cy.on("window:alert", stub);
+      cy.get('[data-testid="filter-completed"]').click();
 
-        data.taskInputValueLength = data.taskInputValue.length 
-
-       if ( data.taskInputValueLength === data.taskInputValue.length  ) {
-        
- if (data.taskInputValueLength >= 1 &&  data.taskInputValueLength <=25) {
-          ln.setTaskInput(data.taskInputValue);
-          console.log(data.taskInputValueLength);
-          
-        }else {
-          console.log("erreur",data.taskInputValueLength );
-          ln.setTaskInput(data.taskInputValue);// devrait declencher l'alerte
-          cy.get('[data-testid="task-input"]').then(()=>{
-              expect(stub.getCall(0)).to.be.calledWith('veuillez entrer une valeur comprise entre 1 et 25 caracteres')
-          })
-           
-          
-        }
-        
-
-       } 
-
-       ln.verifyChampTaskInputFinDetache(data.expectedChampTaskInputFinDetache);
-       // ✅ Réinitialise l'historique du stub pour le 2ème test
-        stub.resetHistory();
-
-        data.taskInputValueLength = data.taskInputValueAlerteTropDecaractere.length;
-       
-        if ( data.taskInputValueLength === data.taskInputValueAlerteTropDecaractere.length  ) {
-        
- if (data.taskInputValueLength >= 1 &&  data.taskInputValueLength <=25) {
-          
-          ln.setTaskInput(data.taskInputValueAlerteTropDecaractere);
-          console.log(data.taskInputValueLength);
-          
-        }else {
-          console.log("erreur",data.taskInputValueLength );
-          ln.setTaskInput(data.taskInputValueAlerteTropDecaractere);// devrait declencher l'alerte
-          cy.get('[data-testid="task-input"]').then(()=>{
-              expect(stub.getCall(0)).to.be.calledWith('veuillez entrer une valeur comprise entre 1 et 25 caracteres')
-          })
-           
-          
-        }
-
-       } 
-        
-       
+      cy.get('[data-testid="task-label"]').eq(0).should("not.be.visible");
     });
-   });
+  });
 
-  //  scenario 13 : 
-  // it('verifie que si tu rajoute des espaces dans la tache que cela soit pas compter comme des caracteres et que tu ne puisse pas ajouter de tache si il n\'il y a pas d\'autres caracteres texte', () => {
-    
-  // });
+ 
 
-  //  scenario 14 : 
-  // it('verifie que si tu laisse des espaces avant - apres que  ceux ci soit corriger', () => {
-    
-  // });
+  //  scenario 12 :
+  it("verifie le nombre de caracteres lors de l'ajout de la tache, actuellement cela est limte par la hauteur de la page", () => {
+    cy.fixture<FixturesTodoListCasNonNominal>(
+      "fixturesTodoListCasNonNominal",
+    ).then((data) => {
+      const ln = new todoList();
 
-  // scenario 15 : 
-  // it('verifie  que les emiticones, les caracteres speciaux ne puissent pas compromettre la securite les transformer en texte', () => {
-    
-  // });
+      const stub = cy.stub(); // espion pour intercepter l'alerte
+      cy.on("window:alert", stub);
 
-  // scenario 16 : 
-  // it('verifie que tu ne puisse pas integrer d\'image, alerte apparait si  personne tente de le faire', () => {
-    
-  // });
+      //  console.log(data.taskInputValue[1].length  );
+
+      if (data.taskInputValue[1].length >= 25) {
+        ln.setTaskInput(data.taskInputValue[1]); // devrais déclencher l'alerte
+        ln.clickAddButton();
+        cy.then(() => {
+          expect(stub.getCall(0)).to.be.calledWith(
+            "veuillez entrer une valeur comprise entre 1 et 25 caracteres",
+          );
+
+          // console.log("je suis bien ds l alerte");
+        });
+      }
+    });
+  });
+
+  //  scenario 13 :
+  it("verifie que si tu rajoute des espaces dans la tache que cela soit pas compter comme des caracteres et que tu ne puisse pas ajouter de tache si il n'il y a pas d'autres caracteres texte et que cela declenche bien l'alerte", () => {
+    cy.fixture<FixturesTodoList>("fixturesTodoList").then((data) => {
+      const ln = new todoList();
+      ln.verifyEspacementtxtTaskInputNotValue(
+        data.EspacementtxtTaskInputNotValue,
+      );
+    });
+  });
+
+  //  scenario 14 :
+  it("verifie que si tu laisse des espaces avant - apres que  ceux ci soit corriger, les espaces internes sont conservés", () => {
+    cy.fixture<FixturesTodoListCasNonNominal>(
+      "fixturesTodoListCasNonNominal",
+    ).then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[0]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[0]);
+    });
+  });
+
+  // scenario 15 :
+  //  it('verifie  que les caracteres speciaux ne puissent pas compromettre la securite les transformer en texte', () => {
+// https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html
+//  function escapeHTML(str) {
+//      str = str + "''";
+//      var out = "''";
+//      for(var i=0; i<str.length; i++) {
+//          if(str[i] === '<') {
+//              out += '&lt;';
+//          } else if(str[i] === '>') {
+//              out += '&gt;';
+//          } else if(str[i] === "'") {
+//              out += '&#39;';
+//          } else if(str[i] === '"') {
+//              out += '&quot;';
+//          } else {
+//              out += str[i];
+//          }
+//      }
+//      return out;
+// }
+  //  });
+
+ 
+  // scenario 16 :
+  it("verifie que tu ne puisse pas integrer d'image dans le champs de saisie", () => {
+    // <INPUT TYPE="IMAGE" SRC="javascript:alert('XSS');">> issus de ce site :
+    // https://cheatsheetseries.owasp.org/cheatsheets/XSS_Filter_Evasion_Cheat_Sheet.html#img-onerror-and-javascript-alert-encode
+
+    cy.fixture<FixturesTodoListCasNonNominal>(
+      "fixturesTodoListCasNonNominal",
+    ).then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[2]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[1]);
+    });
+  });
 });
