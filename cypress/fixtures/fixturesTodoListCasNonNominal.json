@@ -1,7 +1,7 @@
 
 {
-"taskInputValue": ["      hello   word    ","acheter des pommes au marché, avant  d'aller en consultation.", "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">"],
-"expected": ["hello   word",  "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">" ]
+"taskInputValue": ["      hello   word    ","acheter des pommes au marché, avant  d'aller en consultation.", "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">", "<img src=\"/\" onerror=\"window.location.href='https://grafikart.fr'\"/>"],
+"expected": ["hello   word",  "<INPUT TYPE=\"IMAGE\" SRC=\"javascript:alert('XSS');\">","<img src=\"/\" onerror=\"window.location.href='https://grafikart.fr'\"/>" ]
 
 }
 

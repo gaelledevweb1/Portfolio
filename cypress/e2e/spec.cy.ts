@@ -694,27 +694,25 @@ describe("template spec", () => {
   });
 
   // scenario 15 :
-  //  it('verifie  que les caracteres speciaux ne puissent pas compromettre la securite les transformer en texte', () => {
-// https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html
-//  function escapeHTML(str) {
-//      str = str + "''";
-//      var out = "''";
-//      for(var i=0; i<str.length; i++) {
-//          if(str[i] === '<') {
-//              out += '&lt;';
-//          } else if(str[i] === '>') {
-//              out += '&gt;';
-//          } else if(str[i] === "'") {
-//              out += '&#39;';
-//          } else if(str[i] === '"') {
-//              out += '&quot;';
-//          } else {
-//              out += str[i];
-//          }
-//      }
-//      return out;
-// }
-  //  });
+    it('verifie  que les caracteres speciaux ne puissent pas compromettre la securite les transformer en texte', () => {
+
+     cy.fixture<FixturesTodoListCasNonNominal>(
+      "fixturesTodoListCasNonNominal",
+    ).then((data) => {
+      const ln = new todoList();
+      ln.setTaskInput(data.taskInputValue[3]);
+      ln.clickAddButton();
+      ln.verifyTacheTaskList(0, data.expected[2]);
+    });
+
+    cy.location().should((loc) => {
+
+       expect(loc.href).to.eq(
+    'http://localhost/todolist_claudeAI_project_Test_cypress/todo-list-cypress.html'
+  )
+    });
+
+    });
 
  
   // scenario 16 :
@@ -731,4 +729,8 @@ describe("template spec", () => {
       ln.verifyTacheTaskList(0, data.expected[1]);
     });
   });
+
+  
 });
+
+
